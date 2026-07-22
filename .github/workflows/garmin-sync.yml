@@ -1,0 +1,39 @@
+# Daily Garmin sync — put this file at .github/workflows/garmin-sync.yml
+# Requires one repo secret: GARMIN_TOKEN_B64
+#   (from: python sync_garmin.py --login  then  --export-ci-token)
+name: garmin-sync
+
+on:
+  schedule:
+    - cron: "0 10 * * *"   # every day 10:00 UTC = 6am US Eastern (5am in winter)
+  workflow_dispatch: {}     # lets you run it manually from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Sync Garmin data (read-only)
+        env:
+          GARMIN_TOKEN_B64: ${{ secrets.GARMIN_TOKEN_B64 }}
+        run: python sync_garmin.py --days 7 --sink files --out ./garmin
+
+      - name: Commit results
+        run: |
+          git config user.name "garmin-sync-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add garmin/
+          git diff --cached --quiet && echo "No changes" && exit 0
+          git commit -m "Garmin sync $(date -u +%F)"
+          git push

@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+
+# Garmin — NEVER commit these: they are login credentials
+garmin-ci-token.txt
+.garminconnect/
+
+# Local sync output (uncomment if you don't want notes committed by Path A)
+# garmin/
